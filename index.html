@@ -1,0 +1,199 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASTRA BOT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+
+    <aside class="sidebar">
+
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <div>
+          <h1>ASTRA BOT</h1>
+          <p>AI Chatbot Assistant</p>
+        </div>
+      </div>
+
+      <button class="new-chat" id="newChat">＋ New Chat</button>
+
+      <!-- Navigation Tabs -->
+      <nav class="tabs">
+        <button class="tab active" data-tab="chats">Chats</button>
+        <button class="tab" data-tab="tasks">Tasks</button>
+      </nav>
+
+      <!-- Sidebar Content -->
+      <section class="sidebar-content" id="sidebarContent">
+        <div class="chat-list" id="chatList"></div>
+      </section>
+
+      <!-- Registered Tools -->
+      <section class="registered">
+        <div class="section-label">REGISTERED AGENT TOOLS</div>
+
+        <div class="tool-pills">
+          <span>calculator</span>
+          <span>get_datetime</span>
+          <span>manage_tasks</span>
+          <span>knowledge_search</span>
+          <span>code_analyzer</span>
+          <span>wikipedia_lookup</span>
+        </div>
+      </section>
+
+    </aside>
+
+    <main class="main">
+
+      <!-- Top Bar -->
+      <header class="topbar">
+
+        <div class="conversation-title">
+          <strong id="currentTitle">New chat</strong>
+          <span class="run-status">● Last run: demo-react-agent</span>
+        </div>
+
+        <div class="top-actions">
+          <select id="provider" aria-label="Provider">
+            <option>Provider: Auto</option>
+            <option>Provider: Demo</option>
+          </select>
+
+          <button class="settings" id="settingsBtn">
+            Settings
+          </button>
+        </div>
+
+      </header>
+
+      <!-- Main Workspace -->
+      <section class="workspace">
+
+        <div class="messages" id="messages">
+
+          <div class="welcome">
+
+            <div class="welcome-icon">✦</div>
+
+            <h2>Welcome to ASTRA BOT</h2>
+
+            <p>
+              Your personal AI assistant.
+              Ask questions, get answers, and manage your tasks.
+            </p>
+
+            <div class="suggestions">
+
+              <button data-prompt="Explain what an AI agent is">
+                Explain AI agents
+              </button>
+
+              <button data-prompt="Add a task: Prepare my assignment">
+                Add a task
+              </button>
+
+              <button data-prompt="What time is it?">
+                Get current time
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Message Composer -->
+        <div class="composer-wrap">
+
+          <div id="imagePreview" class="image-preview"></div>
+
+          <div class="composer">
+
+            <!-- Image Upload Button -->
+            <button
+              type="button"
+              id="imageBtn"
+              class="image-btn"
+              title="Upload image"
+              aria-label="Upload image"
+            >📎</button>
+
+            <!-- Hidden Image Input -->
+            <input
+              type="file"
+              id="imageInput"
+              accept="image/*"
+              multiple
+              hidden
+            >
+
+            <!-- Message Input -->
+            <textarea
+              id="userInput"
+              rows="1"
+              placeholder="Ask anything or upload an image..."
+            ></textarea>
+
+            <button id="sendBtn">Send</button>
+
+          </div>
+
+          <div class="hint">
+            Press <b>Enter</b> to send ·
+            <b>Shift + Enter</b> for new line ·
+            Upload images using 📎
+          </div>
+
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- Settings Dialog -->
+  <dialog id="settingsDialog">
+
+    <form method="dialog">
+
+      <div class="dialog-head">
+        <h2>Settings</h2>
+        <button class="close" aria-label="Close">×</button>
+      </div>
+
+      <p class="muted">
+        This starter version runs locally in your browser.
+      </p>
+
+      <label class="setting-row">
+        <span>Appearance</span>
+        <strong>Dark theme</strong>
+      </label>
+
+      <label class="setting-row">
+        <span>Assistant</span>
+        <strong>ASTRA BOT</strong>
+      </label>
+
+      <button class="dialog-done">Done</button>
+
+    </form>
+
+  </dialog>
+
+  <!-- Required Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+
+  <!-- Main JavaScript -->
+  <script src="script.js"></script>
+
+</body>
+</html>
