@@ -9,6 +9,7 @@ const apiKey = process.env.GEMINI_API_KEY;
 
 app.use(express.json({ limit: "15mb" }));
 app.use(express.static("public"));
+
 app.get("/", (_req, res) => {
   res.redirect("/index.html");
 });
@@ -29,7 +30,8 @@ app.post("/api/chat", async (req, res) => {
       ? req.body.messages
       : [];
 
-    const recentMessages = messages.slice(-30);
+    // Send only the latest 10 messages to reduce request size.
+    const recentMessages = messages.slice(-10);
     const contents = [];
 
     for (const message of recentMessages) {
@@ -38,7 +40,7 @@ app.post("/api/chat", async (req, res) => {
 
       if (message.content) {
         parts.push({
-          text: String(message.content).slice(0, 8000)
+          text: String(message.content).slice(0, 4000)
         });
       }
 
@@ -71,10 +73,13 @@ app.post("/api/chat", async (req, res) => {
       model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
       contents,
       config: {
+        maxOutputTokens: 512,
         systemInstruction:
-          "You are ASTRA BOT, a helpful, friendly and accurate AI assistant. " +
-          "Understand and analyse uploaded images when provided. " +
-          "Explain answers in simple language, especially for beginners."
+          "You are ASTRA BOT, a helpful and friendly AI assistant. " +
+          "Understand uploaded images when provided. " +
+          "Explain things in simple language. " +
+          "Give direct, clear and concise answers. " +
+          "Avoid unnecessary lengthy explanations."
       }
     });
 
@@ -95,8 +100,7 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-// Start the server locally.
-// Vercel will handle the app when deployed.
+// Local server
 if (!process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log(`ASTRA BOT is running at http://localhost:${PORT}`);

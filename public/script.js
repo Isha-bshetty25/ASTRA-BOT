@@ -16,7 +16,6 @@ let activeChatId = null;
 let activeTab = "chats";
 let busy = false;
 
-// Image upload state
 let selectedImages = [];
 const MAX_IMAGES = 4;
 
@@ -38,12 +37,17 @@ function saveChats() {
     localStorage.setItem(CHAT_KEY, JSON.stringify(chats));
   } catch (error) {
     console.error("Could not save chats:", error);
-    alert("Chat storage is full. Try removing some old chats or images.");
+    alert("Chat storage is full. Remove some old chats or images.");
   }
 }
 
 function saveTasks() {
-  localStorage.setItem(TASK_KEY, JSON.stringify(tasks));
+  try {
+    localStorage.setItem(TASK_KEY, JSON.stringify(tasks));
+  } catch (error) {
+    console.error("Could not save tasks:", error);
+    alert("Could not save your task.");
+  }
 }
 
 function makeId() {
@@ -74,7 +78,7 @@ function formatMessage(text) {
 
       element.innerHTML = window.DOMPurify.sanitize(html);
     } catch (error) {
-      console.error("Markdown formatting error:", error);
+      console.error(error);
       element.textContent = value;
     }
   } else {
@@ -258,7 +262,6 @@ function renderMessages() {
 
     bubble.appendChild(formatMessage(message.text));
 
-    // Display images in chat history
     if (Array.isArray(message.images)) {
       message.images.forEach(image => {
         if (!image.dataUrl) return;
@@ -285,7 +288,6 @@ function renderMessages() {
 // IMAGE UPLOAD
 // =====================================
 
-// Compress image to reduce storage and upload size
 function compressImage(file) {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
@@ -320,10 +322,8 @@ function compressImage(file) {
         return;
       }
 
-      // White background for transparent images
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, width, height);
-
       context.drawImage(image, 0, 0, width, height);
 
       const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
@@ -344,17 +344,13 @@ function compressImage(file) {
   });
 }
 
-// Open file picker
 function openImagePicker() {
   if (busy) return;
   $("imageInput")?.click();
 }
 
-// Handle selected files
 async function handleImageSelection(event) {
   const files = Array.from(event.target.files || []);
-
-  // Allow selecting the same image again later
   event.target.value = "";
 
   if (!files.length) return;
@@ -392,7 +388,6 @@ async function handleImageSelection(event) {
   }
 }
 
-// Show preview before sending
 function renderImagePreview() {
   const preview = $("imagePreview");
   if (!preview) return;
@@ -423,7 +418,6 @@ function renderImagePreview() {
   });
 }
 
-// Clear selected images
 function clearSelectedImages() {
   selectedImages = [];
 
@@ -439,14 +433,19 @@ function clearSelectedImages() {
 // =====================================
 
 function addTask(title) {
+  const cleanTitle = String(title).trim();
+
+  if (!cleanTitle) return false;
+
   tasks.unshift({
     id: makeId(),
-    title,
+    title: cleanTitle,
     completed: false,
     createdAt: Date.now()
   });
 
   saveTasks();
+  return true;
 }
 
 function toggleTask(id) {
@@ -607,38 +606,81 @@ function renderAll() {
 }
 
 // =====================================
-// LOCAL TASK COMMANDS
+// NATURAL LANGUAGE TASK COMMANDS
 // =====================================
 
 function handleTaskCommand(message) {
+  const text = String(message).trim();
+
+  if (!text) return false;
+
+  let taskName = "";
+
   const patterns = [
-    /^add a task:\s*(.+)$/i,
-    /^add task:\s*(.+)$/i,
-    /^create a task called\s+(.+)$/i,
-    /^create task:\s*(.+)$/i,
-    /^add a task called\s+(.+)$/i
+    // Add task: Complete my assignment
+    /^add\s+(?:a\s+|one\s+)?task\s*:\s*(.+)$/is,
+
+    // Add task
+    // Complete my assignment
+    /^add\s+(?:a\s+|one\s+)?task\s*[\n\r]+(.+)$/is,
+
+    // Add task complete my assignment
+    /^add\s+(?:a\s+|one\s+)?task\s+(.+)$/is,
+
+    // Create a task called Complete my assignment
+    /^create\s+(?:a\s+)?task\s+called\s+(.+)$/is,
+
+    // Create task: Complete my assignment
+    /^create\s+task\s*:\s*(.+)$/is,
+
+    // Add one task I have to complete my assignment
+    /^add\s+one\s+task\s+i\s+have\s+to\s+(.+)$/is,
+
+    // Add a task to complete my assignment
+    /^add\s+(?:a\s+)?task\s+to\s+(.+)$/is
   ];
 
   for (const pattern of patterns) {
-    const match = message.trim().match(pattern);
+    const match = text.match(pattern);
 
     if (match && match[1]) {
-      const taskName = match[1].trim();
-
-      if (!taskName) return false;
-
-      addTask(taskName);
-
-      addMessage(
-        "assistant",
-        `Your task **"${taskName}"** has been added successfully!`
-      );
-
-      return true;
+      taskName = match[1].trim();
+      break;
     }
   }
 
-  return false;
+  if (!taskName) return false;
+
+  // Remove unnecessary introductory words.
+  taskName = taskName
+    .replace(/^(?:to\s+)?/i, "")
+    .trim();
+
+  if (!taskName) return false;
+
+  // Prevent an accidental duplicate task.
+  const duplicate = tasks.some(
+    task => task.title.toLowerCase() === taskName.toLowerCase()
+  );
+
+  if (duplicate) {
+    addMessage(
+      "assistant",
+      `You already have this task: **${taskName}**`
+    );
+    return true;
+  }
+
+  const added = addTask(taskName);
+
+  if (!added) return false;
+
+  addMessage(
+    "assistant",
+    `Got it! Your task **"${taskName}"** has been added to your Tasks list.`
+  );
+
+  return true;
 }
 
 // =====================================
@@ -674,11 +716,9 @@ async function askAstra() {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        messages: chat.messages.slice(-30).map(message => ({
+        messages: chat.messages.slice(-10).map(message => ({
           role: message.role,
           content: message.text || "",
-
-          // Convert image data URLs into Gemini image data
           images: (message.images || []).map(image => ({
             mimeType: image.mimeType,
             data: image.dataUrl.split(",")[1]
@@ -712,7 +752,7 @@ async function askAstra() {
 
     addMessage(
       "assistant",
-      `Sorry, something went wrong.\n\n**Error:** ${error.message}\n\nPlease check whether the server is running.`
+      `Sorry, something went wrong.\n\n**Error:** ${error.message}`
     );
   } finally {
     $("typingIndicator")?.remove();
@@ -731,24 +771,25 @@ async function sendMessage() {
 
   const message = input.value.trim();
 
-  // Allow image-only messages too
   if (!message && selectedImages.length === 0) return;
 
   if (!activeChatId) createChat();
 
-  // Keep a copy of selected images in the chat message
   const imagesToSend = [...selectedImages];
 
   input.value = "";
   input.style.height = "auto";
 
-  // Clear preview but keep images saved in the chat message
   clearSelectedImages();
 
   addMessage("user", message, imagesToSend);
 
-  // Local task command works for text-only messages
-  if (imagesToSend.length === 0 && handleTaskCommand(message)) {
+  // Task commands are handled locally.
+  // They do not need to wait for Gemini.
+  if (
+    imagesToSend.length === 0 &&
+    handleTaskCommand(message)
+  ) {
     return;
   }
 
@@ -789,10 +830,8 @@ function setupEvents() {
 
   $("sendBtn")?.addEventListener("click", sendMessage);
 
-  // Image upload button
   $("imageBtn")?.addEventListener("click", openImagePicker);
 
-  // Image selection
   $("imageInput")?.addEventListener(
     "change",
     handleImageSelection
