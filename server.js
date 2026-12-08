@@ -9,6 +9,9 @@ const apiKey = process.env.GEMINI_API_KEY;
 
 app.use(express.json({ limit: "15mb" }));
 app.use(express.static("public"));
+app.get("/", (_req, res) => {
+  res.redirect("/index.html");
+});
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, configured: Boolean(apiKey) });
