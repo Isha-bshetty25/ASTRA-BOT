@@ -8,7 +8,7 @@ const PORT = process.env.PORT || 3000;
 const apiKey = process.env.GEMINI_API_KEY;
 
 app.use(express.json({ limit: "15mb" }));
-app.use(express.static("."));
+app.use(express.static("public"));
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, configured: Boolean(apiKey) });
@@ -18,7 +18,7 @@ app.post("/api/chat", async (req, res) => {
   try {
     if (!apiKey) {
       return res.status(500).json({
-        error: "GEMINI_API_KEY is missing. Check your .env file."
+        error: "GEMINI_API_KEY is not configured."
       });
     }
 
@@ -27,7 +27,6 @@ app.post("/api/chat", async (req, res) => {
       : [];
 
     const recentMessages = messages.slice(-30);
-
     const contents = [];
 
     for (const message of recentMessages) {
@@ -35,7 +34,9 @@ app.post("/api/chat", async (req, res) => {
       const parts = [];
 
       if (message.content) {
-        parts.push({ text: String(message.content).slice(0, 8000) });
+        parts.push({
+          text: String(message.content).slice(0, 8000)
+        });
       }
 
       if (Array.isArray(message.images)) {
@@ -91,6 +92,12 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`ASTRA BOT is running at http://localhost:${PORT}`);
-});
+// Start the server locally.
+// Vercel will handle the app when deployed.
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`ASTRA BOT is running at http://localhost:${PORT}`);
+  });
+}
+
+export default app;
